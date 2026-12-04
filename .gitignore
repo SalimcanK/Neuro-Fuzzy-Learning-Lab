@@ -1,0 +1,21 @@
+# virtual environment
+.venv/
+venv/
+
+# caches
+__pycache__/
+*.pyc
+
+# result folders and local experiment output
+results/
+results_python/
+work/
+dist/
+
+# personal settings
+.vscode/
+
+# downloaded ZIPs and your own scratch files
+*.zip
+*.patch
+try_step.py
