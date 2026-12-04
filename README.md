@@ -1,3 +1,29 @@
+### SALİMCAN KAYA
+
+# ---------------
+
+# FNN-BPBO
+
+Bu çalışma [Neuro-Fuzzy-Learning-Lab](https://github.com/uguryuzgec/Neuro-Fuzzy-Learning-Lab)
+deposunu (commit de790a3) temel alarak geliştirildi. Eklenen ve değiştirilen bölümler:
+[BPBO_IMPLEMENTASYON.md](BPBO_IMPLEMENTASYON.md). BPBO lisansı: third_party/BPBO_LICENSE.txt.
+
+## Kurulum (Windows PowerShell)
+
+    python -m venv .venv
+    .venv\Scripts\activate
+    pip install -r python/requirements.txt
+
+## Çalıştırma
+
+    python python/test_course.py
+    python python/test_workflow.py
+    python python/run_course.py --stage 0 --datasets energy_heating wine
+
+Sonuçlar: results_python/classroom/stage_0/
+
+# ---------------
+
 # Hibrid Zeki Sistemler — üç aşamalı ders kodu
 
 **Başlangıç:** [Ortak kullanım kılavuzu](KULLANIM_KILAVUZU.md) ·
@@ -14,11 +40,11 @@ MATLAB/GNU Octave için `.m`, Python için `.py` dosyaları içerir.
 Fuzzy Logic, Neural Network, Statistics veya Optimization Toolbox kullanılmaz.
 Python modelleri NumPy ile açık olarak yazılmıştır; grafikler Matplotlib kullanır.
 
-| Ders | Octave / MATLAB başlangıcı | Python başlangıcı | İçerik |
-|---|---|---|---|
-| 1 — NN | `nn.m` | `python/01_nn.py` | MLP, düzenlileştirilmiş ELM, RVFL; Mean, Ridge, kNN |
-| 2 — FNN | `fnn.m` | `python/02_fnn.py` | Sabit TSK-1, adaptif TSK-0, ANFIS tarzı TSK-1, Fuzzy-RVFL öğretim varyantı |
-| 3 — FNN–XX | `fnngapso.m` | `python/03_fnn_ga_pso.py` | Aynı TSK-1: gradyan hibrit eğitimi, GA ve PSO |
+| Ders       | Octave / MATLAB başlangıcı | Python başlangıcı         | İçerik                                                                     |
+| ---------- | -------------------------- | ------------------------- | -------------------------------------------------------------------------- |
+| 1 — NN     | `nn.m`                     | `python/01_nn.py`         | MLP, düzenlileştirilmiş ELM, RVFL; Mean, Ridge, kNN                        |
+| 2 — FNN    | `fnn.m`                    | `python/02_fnn.py`        | Sabit TSK-1, adaptif TSK-0, ANFIS tarzı TSK-1, Fuzzy-RVFL öğretim varyantı |
+| 3 — FNN–XX | `fnngapso.m`               | `python/03_fnn_ga_pso.py` | Aynı TSK-1: gradyan hibrit eğitimi, GA ve PSO                              |
 
 ## Başlangıç
 
@@ -75,14 +101,14 @@ Tek komut, kısa doğrulama ve test:
 
 ## Altı ortak veri seti
 
-| Örnek | Veri | Görev | Eğitim / doğrulama / test |
-|---|---|---|---|
-| `energy_heating` | Energy Efficiency, 768 satır, 8 ham girdi | Isıtma yükü tahmini | 460 / 153 / 155 |
-| `wine` | Wine Recognition, 178 satır, 13 girdi | Üç üzüm çeşidinin sınıflandırılması | 105 / 34 / 39 |
-| `airfoil` | Airfoil Self-Noise, 1503 satır, 5 girdi | Ses basıncı regresyonu | 901 / 300 / 302 |
-| `yacht` | Yacht Hydrodynamics, 308 satır, 6 girdi | Direnç regresyonu | 184 / 61 / 63 |
-| `seeds` | Seeds, 210 satır, 7 girdi | Üç buğday çeşidi | 126 / 42 / 42 |
-| `sonar` | Sonar, 208 satır, 60 girdi | Kaya / metal silindir | 124 / 41 / 43 |
+| Örnek            | Veri                                      | Görev                               | Eğitim / doğrulama / test |
+| ---------------- | ----------------------------------------- | ----------------------------------- | ------------------------- |
+| `energy_heating` | Energy Efficiency, 768 satır, 8 ham girdi | Isıtma yükü tahmini                 | 460 / 153 / 155           |
+| `wine`           | Wine Recognition, 178 satır, 13 girdi     | Üç üzüm çeşidinin sınıflandırılması | 105 / 34 / 39             |
+| `airfoil`        | Airfoil Self-Noise, 1503 satır, 5 girdi   | Ses basıncı regresyonu              | 901 / 300 / 302           |
+| `yacht`          | Yacht Hydrodynamics, 308 satır, 6 girdi   | Direnç regresyonu                   | 184 / 61 / 63             |
+| `seeds`          | Seeds, 210 satır, 7 girdi                 | Üç buğday çeşidi                    | 126 / 42 / 42             |
+| `sonar`          | Sonar, 208 satır, 60 girdi                | Kaya / metal silindir               | 124 / 41 / 43             |
 
 Ek verilerin dönüşümleri, lisansları ve kaynakları [data/EXTRA_DATASETS.md](data/EXTRA_DATASETS.md)
 içindedir. Problem seçildikten sonra ilgili üç veriden biri seçilir.
