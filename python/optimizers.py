@@ -59,6 +59,48 @@ def optimizer_pso(objective,lower,upper,initial,opts):
         marks.append(best)
     return _result(best,xbest,history)
 
+# BPBO: Birds of Prey-Based Optimization (Ghasemi et al., 2025)
+def _bpbo_move(rng,x,prey,mean,worst,lower,upper,pi):
+    """One BPBO proposal for bird x (before clipping), following the authors' BPBO.m.
+
+    Hunt with probability pi: individual 1/2, cooperative 1/4, competition 1/4
+    (nested `rand<rand` tests). Otherwise relocate.
+    """
+    D=x.size
+    if rng.random()<pi:
+        if rng.random()<rng.random():                                    # individual hunting
+            K=rng.integers(1,3); return x+rng.random(D)*(prey-K*x)
+        if rng.random()<rng.random():                                    # cooperative (group) hunting
+            K=rng.integers(1,3); return mean+rng.random(D)*(prey-K*mean)
+        K=rng.integers(1,3); return x+rng.random(D)*(x-K*worst)          # competition
+    return x+rng.random()*(lower+rng.random(D)*(upper-lower))            # relocation
+
+def optimizer_bpbo(objective,lower,upper,initial,opts):
+    """Birds of Prey-Based Optimization (Ghasemi et al., 2025), minimization.
+
+    Python port of the authors' MATLAB File Exchange code (v1.0.0). As there:
+    mean and "worst" bird (the last slot) are taken at the start of an iteration,
+    the prey updates immediately, a bird moves only if it improves, and the
+    population is sorted by cost after each iteration. So in the first, unsorted
+    iteration the last slot is not necessarily the worst bird.
+    """
+    rng,pop,costs,best,xbest,history=_initialize(objective,lower,upper,initial,opts)
+    N=len(pop); budget=opts['max_evals']; pi=opts.get('pi',.7); marks=[best]
+    while len(history)<budget and not _stalled(marks,opts):
+        mean=pop.mean(0); worst=pop[-1].copy()
+        for i in range(N):
+            if len(history)>=budget: break
+            proposal=_bpbo_move(rng,pop[i],xbest,mean,worst,lower,upper,pi)
+            proposal=np.clip(proposal,lower,upper)
+            value=float(objective(proposal.copy()))
+            if not np.isfinite(value): raise ValueError('Nonfinite BPBO objective')
+            if value<costs[i]: pop[i]=proposal; costs[i]=value
+            if value<best: best=value; xbest=proposal.copy()
+            history.append(best)
+        order=np.argsort(costs,kind='stable'); pop=pop[order]; costs=costs[order]
+        marks.append(best)
+    return _result(best,xbest,history)
+
 def optimizer_xx_template(objective,lower,upper,initial,opts):
     """Return best_position, best_cost, history (per evaluation), evals.
 
