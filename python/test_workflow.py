@@ -19,7 +19,7 @@ class WorkflowTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder,contextlib.redirect_stdout(io.StringIO()):
             cfg.output_dir=str(Path(folder)/'must_not_exist')
             rows=run_stage(0,cfg)
-            self.assertEqual(len(rows),72)
+            self.assertEqual(len(rows),78)
             self.assertFalse(Path(cfg.output_dir).exists())
             for r in rows:
                 self.assertTrue(np.isfinite(r['val_rmse']))
@@ -59,7 +59,7 @@ class WorkflowTests(unittest.TestCase):
         for value in ['1:3','-1','99','1.5','1 0','__import__("os")','']:
             with self.assertRaises(ValueError):parse_selection(value,12,True)
         with self.assertRaises(ValueError):parse_selection('1 2',12)
-        self.assertEqual(len(STAGES[0]),12)
+        self.assertEqual(len(STAGES[0]),13)
 
     def test_interactive_save_all_models(self):
         with tempfile.TemporaryDirectory() as folder,patch('run_interactive.ROOT',Path(folder)), \

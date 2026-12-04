@@ -1,9 +1,9 @@
 """Working integration example. Replace optimizer_pso with your optimizer_xx."""
 from course_core import (Config, examples, prepare_data, init_fnn, train_meta_fnn,
                          predict, classification_metrics, rmse)
-from optimizers import optimizer_pso
+from optimizers import optimizer_bpbo
 
-def run_student(optimizer=optimizer_pso, cfg=None, datasets=None):
+def run_student(optimizer=optimizer_bpbo, cfg=None, datasets=None):
     cfg=cfg or Config(); rows=[]
     for ex in examples() if datasets is None else datasets:
         data=prepare_data(**{k:v for k,v in ex.items() if k!='name'})

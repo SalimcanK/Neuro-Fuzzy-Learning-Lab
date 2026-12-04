@@ -3,7 +3,7 @@ import tempfile, unittest
 from pathlib import Path
 import numpy as np
 from course_core import *
-from optimizers import optimizer_ga, optimizer_pso
+from optimizers import optimizer_ga, optimizer_pso, optimizer_bpbo
 
 class NumericalTests(unittest.TestCase):
     def setUp(self):
@@ -39,7 +39,7 @@ class NumericalTests(unittest.TestCase):
 
     def test_optimizer_budget_bounds_repeatability(self):
         lo=np.full(5,-3.);hi=-lo;x=np.full(5,2.);opts=dict(population=6,max_evals=101,seed=4)
-        for optimizer in (optimizer_ga,optimizer_pso):
+        for optimizer in (optimizer_ga,optimizer_pso, optimizer_bpbo):
             calls=[]
             def objective(z): calls.append(z.copy());return np.sum(z*z)
             a=optimizer(objective,lo,hi,x,opts)
@@ -73,5 +73,23 @@ class NumericalTests(unittest.TestCase):
         m=init_fnn(self.X,3,1,7)
         result,search=train_meta_fnn(m,self.X,self.y,self.X,self.y,self.cfg,7,optimizer_pso)
         self.assertAlmostEqual(rmse(predict(result,self.X),self.y),search['best_cost'])
+
+    def test_candidate_encoding_and_limits(self):
+        m=init_fnn(self.X,3,1,7);v=encode_candidate(m)
+        self.assertEqual(v.size,2*3*3);self.assertEqual(v[0],m['C'][0,0]);self.assertAlmostEqual(v[1],np.exp(m['logS'][0,0]))
+        back=decode_candidate(v,m)
+        np.testing.assert_allclose(back['C'],m['C']);np.testing.assert_allclose(back['logS'],m['logS'])
+        lo,hi=candidate_bounds(m,self.X)
+        np.testing.assert_allclose(lo[0::2][:3],self.X.min(0));np.testing.assert_allclose(hi[0::2][:3],self.X.max(0))
+        np.testing.assert_allclose(lo[1::2],.01);np.testing.assert_allclose(hi[1::2][:3],np.ptp(self.X,axis=0)/2)
+
+    def test_bpbo_stall_stop_and_progress(self):
+        lo=np.full(5,-3.);hi=-lo;x=np.full(5,2.)
+        opts=dict(population=30,max_evals=3000,seed=1,stall_iters=20,stall_tol=1e-5)
+        flat=optimizer_bpbo(lambda z:1.0,lo,hi,x,opts)
+        self.assertEqual(flat['evals'],30+20*30)
+        sphere=optimizer_bpbo(lambda z:float(np.sum(z*z)),lo,hi,x,dict(population=30,max_evals=3000,seed=1))
+        self.assertEqual(sphere['evals'],3000);self.assertLess(sphere['best_cost'],1e-2)
+        print('\nsphere best',sphere['best_cost'])
 
 if __name__=='__main__':unittest.main()

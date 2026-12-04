@@ -7,12 +7,12 @@ import numpy as np
 from course_core import (ROOT, Config, examples, prepare_data, ridge_solve, rmse,
     init_fnn, fnn_design, train_mlp, train_random_nn, train_fnn, train_fuzzy_rvfl,
     train_meta_fnn, predict, classification_metrics)
-from optimizers import optimizer_ga, optimizer_pso
+from optimizers import optimizer_ga, optimizer_pso, optimizer_bpbo
 from plots import model_plot, comparison_plot, show_results_table
 
 STAGES={1:['Mean','Ridge','kNN','MLP','ELM','RVFL'],
         2:['Fixed-TSK1','Adaptive-TSK0','ANFIS','Fuzzy-RVFL'],
-        3:['ANFIS','FNN-GA','FNN-PSO']}
+        3:['ANFIS','FNN-GA','FNN-PSO','FNN-BPBO']}
 STAGES[0]=list(dict.fromkeys(name for group in STAGES.values() for name in group))
 
 def json_value(value):
@@ -54,7 +54,7 @@ def run_stage(stage,cfg=None,datasets=None,names=None):
                     model,history=train_fnn(base,X,y,Xv,yv,cfg)
                 elif name=='Fuzzy-RVFL':model=train_fuzzy_rvfl(initial,X,y,cfg,seed)
                 else:
-                    optimizer=optimizer_ga if name=='FNN-GA' else optimizer_pso
+                    optimizer={'FNN-GA':optimizer_ga,'FNN-PSO':optimizer_pso,'FNN-BPBO':optimizer_bpbo}[name]
                     model,search=train_meta_fnn(initial,X,y,Xv,yv,cfg,seed,optimizer)
                     history=search['history'];calls=search['evals']
                 elapsed=time.perf_counter()-started
