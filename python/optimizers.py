@@ -15,10 +15,15 @@ def _initialize(objective,lower,upper,initial,opts):
 def _result(best,xbest,history):
     return dict(best_position=xbest,best_cost=best,history=np.asarray(history),evals=len(history))
 
+def _stalled(marks,opts):
+    """marks: best cost after initialization and after each full iteration. 0 disables."""
+    w=opts.get('stall_iters',0)
+    return w>0 and len(marks)>w and marks[-w-1]-marks[-1]<opts.get('stall_tol',1e-5)
+
 def optimizer_ga(objective,lower,upper,initial,opts):
     rng,pop,costs,best,xbest,history=_initialize(objective,lower,upper,initial,opts)
-    N,D=pop.shape; budget=opts['max_evals']; span=upper-lower
-    while len(history)<budget:
+    N,D=pop.shape; budget=opts['max_evals']; span=upper-lower; marks=[best]
+    while len(history)<budget and not _stalled(marks,opts):
         nxt=pop.copy(); ncost=costs.copy(); nxt[0]=xbest; ncost[0]=best
         for i in range(1,N):
             if len(history)>=budget: break
@@ -32,14 +37,14 @@ def optimizer_ga(objective,lower,upper,initial,opts):
             nxt[i]=child;ncost[i]=value
             if value<best: best=value;xbest=child.copy()
             history.append(best)
-        pop,costs=nxt,ncost
+        pop,costs=nxt,ncost;marks.append(best)
     return _result(best,xbest,history)
 
 def optimizer_pso(objective,lower,upper,initial,opts):
     rng,pop,costs,best,xbest,history=_initialize(objective,lower,upper,initial,opts)
     N,D=pop.shape; budget=opts['max_evals']; span=upper-lower
-    pbest=pop.copy(); velocity=np.zeros_like(pop)
-    while len(history)<budget:
+    pbest=pop.copy(); velocity=np.zeros_like(pop); marks=[best]
+    while len(history)<budget and not _stalled(marks,opts):
         for i in range(N):
             if len(history)>=budget: break
             velocity[i]=.7*velocity[i]+1.5*rng.random(D)*(pbest[i]-pop[i])+1.5*rng.random(D)*(xbest-pop[i])
@@ -51,6 +56,7 @@ def optimizer_pso(objective,lower,upper,initial,opts):
             if value<costs[i]:costs[i]=value;pbest[i]=pop[i].copy()
             if value<best:best=value;xbest=pop[i].copy()
             history.append(best)
+        marks.append(best)
     return _result(best,xbest,history)
 
 def optimizer_xx_template(objective,lower,upper,initial,opts):
