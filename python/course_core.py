@@ -21,8 +21,11 @@ class Config:
     epochs: int = 150
     patience: int = 30
     learning_rate: float = .01
-    population: int = 16
-    max_evals: int = 320
+    population: int = 30
+    max_evals: int = 3000       # includes the initial population
+    stall_iters: int = 20       # stop if best RMSE improves < stall_tol over this many iterations
+    stall_tol: float = 1e-5
+    pi: float = .7              # BPBO finding factor
     plots: bool = True
     save_results: bool = True
     show_figures: bool = True
@@ -175,11 +178,33 @@ def unpack(theta,initial):
     m['logS']=theta[k:].reshape(m['logS'].shape).copy()
     return m
 
+def premise_limits(X):
+    """Per-input limits from TRAINING data: center in [min,max], sigma in [0.01,(max-min)/2]."""
+    lo=X.min(0); hi=X.max(0)
+    c_hi=np.maximum(hi,lo+1e-6)              # guards a constant column
+    s_hi=np.maximum((hi-lo)/2,.02)
+    return lo,c_hi,np.full_like(lo,.01),s_hi
+
 def bounds(m,X):
-    k=m['C'].size
-    lo=np.r_[np.tile(X.min(0)-.5,(m['rules'],1)).ravel(),np.full(k,np.log(.15))]
-    hi=np.r_[np.tile(X.max(0)+.5,(m['rules'],1)).ravel(),np.full(k,np.log(3.))]
-    return lo,hi
+    """Limits in the gradient (ANFIS) layout: all centers, then all log(sigma)."""
+    c_lo,c_hi,s_lo,s_hi=premise_limits(X); R=(m['rules'],1)
+    return (np.r_[np.tile(c_lo,R).ravel(),np.log(np.tile(s_lo,R)).ravel()],
+            np.r_[np.tile(c_hi,R).ravel(),np.log(np.tile(s_hi,R)).ravel()])
+
+def encode_candidate(m):
+    """FNN-XX candidate: [c_1,sigma_1,c_2,sigma_2,...], rule by rule, input by input."""
+    return np.stack([m['C'],np.exp(m['logS'])],axis=-1).ravel()
+
+def decode_candidate(theta,initial):
+    if theta.size!=2*initial['C'].size: raise ValueError('Wrong parameter count')
+    pairs=theta.reshape(initial['C'].shape+(2,))
+    m=deepcopy(initial); m['C']=pairs[...,0].copy(); m['logS']=np.log(pairs[...,1])
+    return m
+
+def candidate_bounds(m,X):
+    c_lo,c_hi,s_lo,s_hi=premise_limits(X); R=(m['rules'],1)
+    return (np.stack([np.tile(c_lo,R),np.tile(s_lo,R)],axis=-1).ravel(),
+            np.stack([np.tile(c_hi,R),np.tile(s_hi,R)],axis=-1).ravel())
 
 def fnn_gradient(m,X,y,lam):
     A,w,B=fnn_design(m,X); pred=A@m['beta']; e=pred-y
@@ -191,7 +216,7 @@ def fnn_gradient(m,X,y,lam):
     return float(loss),np.r_[gc.ravel(),gs.ravel()]
 
 def train_fnn(initial,X,y,Xv,yv,cfg):
-    m=deepcopy(initial); lo,hi=bounds(m,X); state=None; best=np.inf; stale=0; history=[]
+    lo,hi=bounds(initial,X); m=unpack(np.clip(pack(initial),lo,hi),initial); state=None; best=np.inf; stale=0; history=[]
     for epoch in range(cfg.epochs+1):
         m['beta']=ridge_solve(fnn_design(m,X)[0],y,cfg.ridge)
         history.append([rmse(predict(m,X),y),rmse(predict(m,Xv),yv)])
@@ -237,14 +262,16 @@ def classification_metrics(y,scores,classes):
 
 def fnn_objective(theta,initial,X,y,Xv,yv,lam):
     # Test data is not an argument and cannot enter fitness selection.
-    m=unpack(theta,initial); m['beta']=ridge_solve(fnn_design(m,X)[0],y,lam)
+    m=decode_candidate(theta,initial); m['beta']=ridge_solve(fnn_design(m,X)[0],y,lam)
     return rmse(predict(m,Xv),yv)
 
 def train_meta_fnn(initial,X,y,Xv,yv,cfg,seed,optimizer):
-    lo,hi=bounds(initial,X)
+    lo,hi=candidate_bounds(initial,X)
     objective=lambda theta: fnn_objective(theta,initial,X,y,Xv,yv,cfg.ridge)
-    result=optimizer(objective,lo,hi,pack(initial),dict(population=cfg.population,max_evals=cfg.max_evals,seed=seed))
-    assert result['evals']==cfg.max_evals
+    opts=dict(population=cfg.population,max_evals=cfg.max_evals,seed=seed,
+              stall_iters=cfg.stall_iters,stall_tol=cfg.stall_tol,pi=cfg.pi)
+    result=optimizer(objective,lo,hi,encode_candidate(initial),opts)
+    assert result['evals']==len(result['history'])<=cfg.max_evals
     assert np.all((result['best_position']>=lo)&(result['best_position']<=hi))
-    m=unpack(result['best_position'],initial); m['beta']=ridge_solve(fnn_design(m,X)[0],y,cfg.ridge)
+    m=decode_candidate(result['best_position'],initial); m['beta']=ridge_solve(fnn_design(m,X)[0],y,cfg.ridge)
     return m,result
