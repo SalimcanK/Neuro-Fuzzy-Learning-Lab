@@ -134,10 +134,10 @@ def show_results_table(rows):
     for target in dict.fromkeys(r['target'] for r in rows):
         subset=[r for r in rows if r['target']==target]
         isclass=not np.isnan(subset[0]['accuracy'])
-        keys=('accuracy','macro_f1','balanced_accuracy') if isclass else ('test_rmse','test_mae','test_r2')
-        headers=('Accuracy %','Macro-F1','Bal. acc. %') if isclass else ('Test RMSE','Test MAE','Test R2')
+        keys=('accuracy','macro_precision','macro_recall','macro_f1') if isclass else ('test_rmse','test_mae','test_r2')
+        headers=('Accuracy %','Macro-Precision','Macro-Recall','Macro-F1') if isclass else ('Test RMSE','Test MAE','Test R2')
         print(f'\n{target} -- TEST SONUCLARI')
         print(f"{'Model':18s} {'Seed':>5s} "+' '.join(f'{k:>18s}' for k in headers)+f" {'Sure(s)':>10s}")
         for r in subset:
-            vals=[r[k]*100 if isclass and k!='macro_f1' else r[k] for k in keys]
+            vals=[r[k]*100 if k=='accuracy' else r[k] for k in keys]
             print(f"{r['model']:18s} {r['seed']:5d} "+' '.join(f'{v:18.4f}' for v in vals)+f" {r['seconds']:10.3f}")

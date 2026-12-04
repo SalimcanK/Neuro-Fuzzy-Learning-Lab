@@ -231,8 +231,9 @@ def classification_metrics(y,scores,classes):
     np.add.at(cm,(np.searchsorted(classes,y),np.searchsorted(classes,predicted)),1)
     tp=np.diag(cm); recall=tp/np.maximum(cm.sum(1),1); precision=tp/np.maximum(cm.sum(0),1)
     f1=2*precision*recall/np.maximum(precision+recall,np.finfo(float).eps)
-    return dict(accuracy=float(np.mean(y==predicted)),macro_f1=float(f1.mean()),
-                balanced_accuracy=float(recall.mean()),confusion=cm)
+    return dict(accuracy=float(np.mean(y==predicted)),macro_precision=float(precision.mean()),
+                            macro_recall=float(recall.mean()),macro_f1=float(f1.mean()),
+                            balanced_accuracy=float(recall.mean()),confusion=cm)
 
 def fnn_objective(theta,initial,X,y,Xv,yv,lam):
     # Test data is not an argument and cannot enter fitness selection.

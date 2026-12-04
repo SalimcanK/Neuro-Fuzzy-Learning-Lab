@@ -66,7 +66,7 @@ def run_stage(stage,cfg=None,datasets=None,names=None):
                          train_rmse=rmse(predict(model,X),y)*data['ystd'],
                          val_rmse=rmse(predict(model,Xv),yv)*data['ystd'],
                          test_rmse=float('nan'),test_mae=float('nan'),test_r2=float('nan'),
-                         accuracy=float('nan'),macro_f1=float('nan'),balanced_accuracy=float('nan'),
+                         accuracy=float('nan'),macro_precision=float('nan'),macro_recall=float('nan'),macro_f1=float('nan'),balanced_accuracy=float('nan'),
                          seconds=elapsed,fitness_evals=calls)
                 confusion=np.empty((0,0))
                 if data['task']=='classification':
